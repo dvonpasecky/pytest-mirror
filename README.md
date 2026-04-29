@@ -18,7 +18,8 @@ Built with [pluggy](https://pluggy.readthedocs.io/) for extensible plugin archit
 - **Test Structure Validation**: Checks for missing test files that should correspond to your package modules.
 - **Test Stub Generation**: Automatically creates test files and `__init__.py` as needed, with a failing test stub.
 - **CLI and Plugin**: Use as a command-line tool or as a pytest plugin.
-- **Customizable**: Specify package and test directories.
+- **pre-commit Integration**: Run as a pre-commit hook without any manual installation.
+- **Customizable**: Specify package and test directories via CLI flags or `pyproject.toml`.
 
 ## Usage via pre-commit
 
