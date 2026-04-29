@@ -7,3 +7,4 @@ repos:
     hooks:
       - id: pytest-mirror-validate
         args: [--exit-non-zero-on-missing]
+      - id: pytest-mirror-generate
