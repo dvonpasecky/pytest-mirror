@@ -6,3 +6,4 @@ repos:
     rev: HEAD
     hooks:
       - id: pytest-mirror-validate
+        args: [--exit-non-zero-on-missing]
