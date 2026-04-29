@@ -1,0 +1,8 @@
+# Dogfood: uses this repo's own .pre-commit-hooks.yaml directly.
+# `rev: HEAD` is intentional for local development — external users
+# should pin a tag (e.g. rev: v0.1.2) which silences this warning.
+repos:
+  - repo: .
+    rev: HEAD
+    hooks:
+      - id: pytest-mirror-validate

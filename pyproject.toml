@@ -54,6 +54,9 @@ include = ["pytest_mirror*"]
 [tool.setuptools.package-data]
 "pytest_mirror" = ["py.typed"]
 
+[tool.pytest-mirror]
+exit_non_zero_on_missing = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = """

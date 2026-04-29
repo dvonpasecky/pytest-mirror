@@ -20,6 +20,46 @@ Built with [pluggy](https://pluggy.readthedocs.io/) for extensible plugin archit
 - **CLI and Plugin**: Use as a command-line tool or as a pytest plugin.
 - **Customizable**: Specify package and test directories.
 
+## Usage via pre-commit
+
+Add pytest-mirror to your `.pre-commit-config.yaml` without installing it manually:
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-validate
+```
+
+By default, `pytest-mirror-validate` reports missing test files but does not block the commit. To block commits when tests are missing, pass `--exit-non-zero-on-missing`:
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-validate
+        args: [--exit-non-zero-on-missing]
+```
+
+To automatically generate missing test stubs instead (exits non-zero when stubs are created, so you can review and re-stage them before committing — same behaviour as `ruff --fix`):
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-generate
+```
+
+Both hooks accept `--package-dir` and `--tests-dir` args if auto-detection does not suit your layout:
+
+```yaml
+      - id: pytest-mirror-validate
+        args: [--exit-non-zero-on-missing, --package-dir, src/mypkg, --tests-dir, tests]
+```
+
 ## Installation
 
 ```bash
@@ -57,6 +97,25 @@ pytest-mirror validate
 
 - `generate`: Creates missing test files for all modules in your package.
 - `validate`: Checks for missing test files and reports any discrepancies.
+
+### pyproject.toml configuration
+
+All CLI options can be set under `[tool.pytest-mirror]` so you don't need to repeat them on every invocation or in your pre-commit `args:`:
+
+```toml
+[tool.pytest-mirror]
+default_command = "validate"
+package_dir = "src/mypkg"
+tests_dir = "tests"
+exit_non_zero_on_missing = true
+```
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `default_command` | string | — | Command to run when none is given (`"generate"` or `"validate"`) |
+| `package_dir` | string | auto-detected | Path to the source package |
+| `tests_dir` | string | `"tests"` | Path to the tests directory |
+| `exit_non_zero_on_missing` | bool | `false` | Exit with code 1 when test files are missing (validate only) |
 
 ### As a pytest Plugin
 

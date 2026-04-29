@@ -2,6 +2,8 @@
 
 import sys
 
+import pytest
+
 from pytest_mirror import cli
 from pytest_mirror.cli import generate_missing_tests, validate_missing_tests
 
@@ -13,7 +15,8 @@ def test_generate_missing_tests_creates_test_and_init(tmp_path):
     foo = pkg / "foo.py"
     foo.parent.mkdir(parents=True, exist_ok=True)
     foo.write_text("# dummy\n")
-    generate_missing_tests(pkg, tests)
+    created = generate_missing_tests(pkg, tests)
+    assert created is True
     test_file = tests / "test_foo.py"
     assert test_file.exists()
     assert (tests / "__init__.py").exists()
@@ -54,7 +57,8 @@ def test_generate_missing_tests_no_modules(tmp_path, capsys):
     pkg = tmp_path / "pkg"
     tests = tmp_path / "tests"
     pkg.mkdir()
-    generate_missing_tests(pkg, tests)
+    created = generate_missing_tests(pkg, tests)
+    assert created is False
     out = capsys.readouterr().out
     assert "All tests are in place" in out
 
@@ -100,7 +104,7 @@ def test_cli_main_generate_and_validate(monkeypatch, tmp_path, capsys):
     (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
     (pkg / "foo.py").write_text("# dummy\n")
 
-    # Test generate
+    # Test generate — exits 1 when stubs are created (like ruff --fix)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -113,7 +117,9 @@ def test_cli_main_generate_and_validate(monkeypatch, tmp_path, capsys):
             str(tests),
         ],
     )
-    cli.main()
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+    assert exc_info.value.code == 1
     out = capsys.readouterr().out
     assert "Created" in out or "All tests are in place" in out
 
@@ -133,7 +139,7 @@ def test_cli_main_generate_and_validate(monkeypatch, tmp_path, capsys):
             str(tests),
         ],
     )
-    cli.main()
+    cli.main(cwd=tmp_path)
     out = capsys.readouterr().out
     assert "Missing tests detected" in out
 
@@ -212,7 +218,7 @@ def write_pyproject(tmp_path, config: dict):
 
 
 def test_cli_main_default_command_from_pyproject(monkeypatch, tmp_path, capsys):
-    """Test CLI uses default-command from pyproject.toml if no command is given."""
+    """Test CLI uses default_command from pyproject.toml if no command is given."""
     pkg = tmp_path / "pkg"
     tests = tmp_path / "tests"
     (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
@@ -220,9 +226,9 @@ def test_cli_main_default_command_from_pyproject(monkeypatch, tmp_path, capsys):
     write_pyproject(
         tmp_path,
         {
-            "default-command": "generate",
-            "package-dir": str(pkg),
-            "tests-dir": str(tests),
+            "default_command": "generate",
+            "package_dir": str(pkg),
+            "tests_dir": str(tests),
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -235,13 +241,15 @@ def test_cli_main_default_command_from_pyproject(monkeypatch, tmp_path, capsys):
     import pytest_mirror.cli as cli_mod
 
     importlib.reload(cli_mod)
-    cli_mod.main(cwd=tmp_path)
+    with pytest.raises(SystemExit) as exc_info:
+        cli_mod.main(cwd=tmp_path)
+    assert exc_info.value.code == 1
     out = capsys.readouterr().out
     assert "Created" in out or "All tests are in place" in out
 
 
 def test_cli_main_package_and_tests_dir_from_pyproject(monkeypatch, tmp_path, capsys):
-    """Test CLI uses package-dir and tests-dir from pyproject.toml."""
+    """Test CLI uses package_dir and tests_dir from pyproject.toml."""
     pkg = tmp_path / "pkg"
     tests = tmp_path / "tests"
     (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
@@ -249,9 +257,9 @@ def test_cli_main_package_and_tests_dir_from_pyproject(monkeypatch, tmp_path, ca
     write_pyproject(
         tmp_path,
         {
-            "default-command": "generate",
-            "package-dir": str(pkg),
-            "tests-dir": str(tests),
+            "default_command": "generate",
+            "package_dir": str(pkg),
+            "tests_dir": str(tests),
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -263,9 +271,119 @@ def test_cli_main_package_and_tests_dir_from_pyproject(monkeypatch, tmp_path, ca
     import pytest_mirror.cli as cli_mod
 
     importlib.reload(cli_mod)
-    cli_mod.main(cwd=tmp_path)
+    with pytest.raises(SystemExit) as exc_info:
+        cli_mod.main(cwd=tmp_path)
+    assert exc_info.value.code == 1
     out = capsys.readouterr().out
     assert "Created" in out or "All tests are in place" in out
+
+
+def test_validate_exit_non_zero_on_missing_exits_1(tmp_path):
+    """Test that --exit-non-zero-on-missing causes exit(1) when tests are missing."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    with pytest.raises(SystemExit) as exc_info:
+        validate_missing_tests(pkg, tests, exit_non_zero_on_missing=True)
+    assert exc_info.value.code == 1
+
+
+def test_validate_exit_non_zero_on_missing_no_exit_when_all_present(tmp_path):
+    """Test that --exit-non-zero-on-missing does not exit when all tests exist."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    (tests / "test_foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (tests / "test_foo.py").write_text("# test\n")
+    # Should not raise
+    validate_missing_tests(pkg, tests, exit_non_zero_on_missing=True)
+
+
+def test_validate_default_does_not_exit_on_missing(tmp_path):
+    """Test that validate without flag does not exit even when tests are missing."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    # Should not raise
+    validate_missing_tests(pkg, tests)
+
+
+def test_cli_generate_exits_nonzero_when_stubs_created(monkeypatch, tmp_path):
+    """Test that `generate` exits with code 1 when stubs are created (like ruff --fix)."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["pytest-mirror", "generate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+    assert exc_info.value.code == 1
+    assert (tests / "test_foo.py").exists()
+
+
+def test_cli_generate_exits_zero_when_nothing_to_create(monkeypatch, tmp_path):
+    """Test that `generate` exits 0 when all tests already exist."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    (tests / "test_foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (tests / "test_foo.py").write_text("# test\n")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["pytest-mirror", "generate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+    )
+    # Should not raise
+    cli.main()
+
+
+def test_cli_validate_exit_non_zero_on_missing_flag(monkeypatch, tmp_path):
+    """Test --exit-non-zero-on-missing flag via the CLI entrypoint."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "pytest-mirror",
+            "validate",
+            "--exit-non-zero-on-missing",
+            "--package-dir",
+            str(pkg),
+            "--tests-dir",
+            str(tests),
+        ],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+    assert exc_info.value.code == 1
+
+
+def test_validate_exit_non_zero_on_missing_from_pyproject(monkeypatch, tmp_path):
+    """Test that exit-non-zero-on-missing in pyproject.toml causes exit(1) without CLI flag."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    write_pyproject(tmp_path, {"exit_non_zero_on_missing": True})
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["pytest-mirror", "validate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+    )
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main(cwd=tmp_path)
+    assert exc_info.value.code == 1
 
 
 class TestConfigurationEdgeCases:

@@ -19,12 +19,18 @@ USAGE_MESSAGE = (
 )
 
 
-def validate_missing_tests(package_dir: Path, tests_dir: Path) -> None:
+def validate_missing_tests(
+    package_dir: Path,
+    tests_dir: Path,
+    *,
+    exit_non_zero_on_missing: bool = False,
+) -> None:
     """Validate if any tests are missing without generating files.
 
     Args:
         package_dir (Path): Path to the package directory to check.
         tests_dir (Path): Path to the tests directory to check against.
+        exit_non_zero_on_missing (bool): Exit with code 1 if tests are missing.
     """
     pm = get_plugin_manager()
     missing_tests_nested = pm.hook.validate_test_structure(
@@ -37,6 +43,8 @@ def validate_missing_tests(package_dir: Path, tests_dir: Path) -> None:
         print(f"{MIRROR_PREFIX} Missing tests detected:")
         for path in missing_tests:
             print(f"  - {path}")
+        if exit_non_zero_on_missing:
+            sys.exit(1)
     else:
         print(f"{MIRROR_PREFIX} All tests are in place!")
 
@@ -99,7 +107,7 @@ def parse_cli_args(cwd: Path | None = None) -> argparse.Namespace:
         prog="pytest-mirror", description="Mirror test structure enforcement tool."
     )
 
-    default_command = config.get("default-command")
+    default_command = config.get("default_command")
     parser.add_argument(
         "command",
         choices=["generate", "validate"],
@@ -111,15 +119,22 @@ def parse_cli_args(cwd: Path | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--package-dir",
         type=Path,
-        default=config.get("package-dir", detect_default_package_dir()),
+        default=config.get("package_dir", detect_default_package_dir()),
         help="Path to the main package directory (default: first subdir in ./src or ./)",
     )
 
     parser.add_argument(
         "--tests-dir",
         type=Path,
-        default=config.get("tests-dir", Path.cwd() / "tests"),
+        default=config.get("tests_dir", Path.cwd() / "tests"),
         help="Path to the tests directory (default: ./tests)",
+    )
+
+    parser.add_argument(
+        "--exit-non-zero-on-missing",
+        action="store_true",
+        default=config.get("exit_non_zero_on_missing", False),
+        help="Exit with a non-zero code if test files are missing (validate only).",
     )
 
     return parser.parse_args()
@@ -132,9 +147,15 @@ def process_command(args: argparse.Namespace) -> None:
         sys.exit(2)
     match args.command:
         case "generate":
-            generate_missing_tests(args.package_dir, args.tests_dir)
+            created_any = generate_missing_tests(args.package_dir, args.tests_dir)
+            if created_any:
+                sys.exit(1)
         case "validate":
-            validate_missing_tests(args.package_dir, args.tests_dir)
+            validate_missing_tests(
+                args.package_dir,
+                args.tests_dir,
+                exit_non_zero_on_missing=args.exit_non_zero_on_missing,
+            )
         case _:
             print(f"{ERROR_PREFIX} Unknown command: {args.command}", file=sys.stderr)
             sys.exit(2)
