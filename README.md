@@ -21,46 +21,6 @@ Built with [pluggy](https://pluggy.readthedocs.io/) for extensible plugin archit
 - **pre-commit Integration**: Run as a pre-commit hook without any manual installation.
 - **Customizable**: Specify package and test directories via CLI flags or `pyproject.toml`.
 
-## Usage via pre-commit
-
-Add pytest-mirror to your `.pre-commit-config.yaml` without installing it manually:
-
-```yaml
-repos:
-  - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
-    hooks:
-      - id: pytest-mirror-validate
-```
-
-By default, `pytest-mirror-validate` reports missing test files but does not block the commit. To block commits when tests are missing, pass `--exit-non-zero-on-missing`:
-
-```yaml
-repos:
-  - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
-    hooks:
-      - id: pytest-mirror-validate
-        args: [--exit-non-zero-on-missing]
-```
-
-To automatically generate missing test stubs instead (exits non-zero when stubs are created, so you can review and re-stage them before committing — same behaviour as `ruff --fix`):
-
-```yaml
-repos:
-  - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
-    hooks:
-      - id: pytest-mirror-generate
-```
-
-Both hooks accept `--package-dir` and `--tests-dir` args if auto-detection does not suit your layout:
-
-```yaml
-      - id: pytest-mirror-validate
-        args: [--exit-non-zero-on-missing, --package-dir, src/mypkg, --tests-dir, tests]
-```
-
 ## Installation
 
 ```bash
@@ -141,6 +101,46 @@ You can customize the plugin behavior using:
 If package and tests directories are not specified, the plugin will auto-detect the most likely directories.
 
 **Auto-generation behavior**: By default, the plugin will automatically create missing test files when pytest runs. Use `--mirror-no-generate` to disable this and only validate structure.
+
+## Usage via pre-commit
+
+Add pytest-mirror to your `.pre-commit-config.yaml` without installing it manually:
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-validate
+```
+
+By default, `pytest-mirror-validate` reports missing test files but does not block the commit. To block commits when tests are missing, pass `--exit-non-zero-on-missing`:
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-validate
+        args: [--exit-non-zero-on-missing]
+```
+
+To automatically generate missing test stubs instead (exits non-zero when stubs are created, so you can review and re-stage them before committing — same behaviour as `ruff --fix`):
+
+```yaml
+repos:
+  - repo: https://github.com/dvonpasecky/pytest-mirror
+    rev: v0.1.1
+    hooks:
+      - id: pytest-mirror-generate
+```
+
+Both hooks accept `--package-dir` and `--tests-dir` args if auto-detection does not suit your layout:
+
+```yaml
+      - id: pytest-mirror-validate
+        args: [--exit-non-zero-on-missing, --package-dir, src/mypkg, --tests-dir, tests]
+```
 
 ## API
 
