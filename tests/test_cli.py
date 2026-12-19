@@ -480,9 +480,13 @@ def test_legacy_hyphenated_pyproject_keys(monkeypatch, tmp_path, capsys):
 
 
 def test_underscore_pyproject_keys_win_over_legacy(monkeypatch, tmp_path, capsys):
-    """Test underscore keys take precedence when both spellings are present."""
-    pkg = tmp_path / "pkg"
-    tests = tmp_path / "tests"
+    """Test underscore keys take precedence when both spellings are present.
+
+    The underscore values deliberately differ from the auto-detection
+    fallbacks so the test cannot pass when the config is ignored.
+    """
+    pkg = tmp_path / "aaa_pkg"
+    tests = tmp_path / "mytests"
     (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
     (pkg / "foo.py").write_text("# dummy\n")
     other = tmp_path / "other"
@@ -506,7 +510,69 @@ def test_underscore_pyproject_keys_win_over_legacy(monkeypatch, tmp_path, capsys
     importlib.reload(cli_mod)
     cli_mod.main(cwd=tmp_path)
     out = capsys.readouterr().out
-    # the missing path must come from the underscore spelling (tests)
+    assert "Using package_dir" in out
+    # the missing path must come from the underscore spelling (mytests)
     # rather than the hyphenated one (other)
     assert str(tests / "test_foo.py") in out
     assert str(other) not in out
+
+
+class TestNormalizeConfigKeys:
+    """Direct unit tests of the legacy key normalization."""
+
+    def test_legacy_only_keys_are_mapped(self):
+        """Hyphenated keys map to their underscore spellings."""
+        from pytest_mirror.cli import _normalize_config_keys
+
+        result = _normalize_config_keys(
+            {
+                "default-command": "validate",
+                "package-dir": "pkg",
+                "tests-dir": "tests",
+                "exit-non-zero-on-missing": True,
+            }
+        )
+        assert result == {
+            "default_command": "validate",
+            "package_dir": "pkg",
+            "tests_dir": "tests",
+            "exit_non_zero_on_missing": True,
+        }
+
+    def test_underscore_wins_when_both_spellings_present(self):
+        """The underscore key's value is kept when both are present."""
+        from pytest_mirror.cli import _normalize_config_keys
+
+        result = _normalize_config_keys(
+            {"package-dir": "legacy", "package_dir": "modern"}
+        )
+        assert result == {"package_dir": "modern"}
+
+    def test_underscore_wins_regardless_of_order(self):
+        """Precedence holds whichever spelling comes first in the file."""
+        from pytest_mirror.cli import _normalize_config_keys
+
+        result = _normalize_config_keys({"tests_dir": "modern", "tests-dir": "legacy"})
+        assert result == {"tests_dir": "modern"}
+
+    def test_unknown_keys_pass_through(self):
+        """Keys outside the known set are kept unchanged."""
+        from pytest_mirror.cli import _normalize_config_keys
+
+        result = _normalize_config_keys({"custom": 1})
+        assert result == {"custom": 1}
+
+    def test_empty_config(self):
+        """An empty [tool.pytest-mirror] table stays empty."""
+        from pytest_mirror.cli import _normalize_config_keys
+
+        assert _normalize_config_keys({}) == {}
+
+    def test_non_table_tool_section_returns_empty(self, tmp_path):
+        """A non-table tool.pytest-mirror value falls back gracefully."""
+        (tmp_path / "pyproject.toml").write_text(
+            '[tool]\npytest-mirror = "not a table"\n'
+        )
+        from pytest_mirror.cli import _get_pyproject_config
+
+        assert _get_pyproject_config(cwd=tmp_path) == {}

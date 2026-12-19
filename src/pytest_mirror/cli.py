@@ -119,6 +119,8 @@ def _get_pyproject_config(cwd: Path | None = None) -> dict:
         with pyproject.open("rb") as f:
             data = tomllib.load(f)
         raw = data.get("tool", {}).get("pytest-mirror", {})
+        if not isinstance(raw, dict):
+            return {}
         return _normalize_config_keys(raw)
     except (OSError, tomllib.TOMLDecodeError):
         return {}

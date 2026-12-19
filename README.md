@@ -61,6 +61,9 @@ pytest-mirror validate
 
 ### pyproject.toml configuration
 
+Older hyphenated keys like `package-dir` are still accepted; underscore
+keys take precedence when both spellings are present.
+
 All CLI options can be set under `[tool.pytest-mirror]` so you don't need to repeat them on every invocation or in your pre-commit `args:`:
 
 ```toml
