@@ -104,12 +104,14 @@ If package and tests directories are not specified, the plugin will auto-detect 
 
 ## Usage via pre-commit
 
-Add pytest-mirror to your `.pre-commit-config.yaml` without installing it manually:
+Add pytest-mirror to your `.pre-commit-config.yaml` without installing it manually.
+Pin a release tag that includes these hooks; `v0.1.2` is the first one
+(the maintainer publishes it at merge time):
 
 ```yaml
 repos:
   - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
+    rev: v0.1.2  # first tag containing these hooks
     hooks:
       - id: pytest-mirror-validate
 ```
@@ -119,7 +121,7 @@ By default, `pytest-mirror-validate` reports missing test files but does not blo
 ```yaml
 repos:
   - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
+    rev: v0.1.2  # first tag containing these hooks
     hooks:
       - id: pytest-mirror-validate
         args: [--exit-non-zero-on-missing]
@@ -130,7 +132,7 @@ To automatically generate missing test stubs instead (exits non-zero when stubs 
 ```yaml
 repos:
   - repo: https://github.com/dvonpasecky/pytest-mirror
-    rev: v0.1.1
+    rev: v0.1.2  # first tag containing these hooks
     hooks:
       - id: pytest-mirror-generate
 ```
