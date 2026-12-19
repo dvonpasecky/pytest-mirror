@@ -80,6 +80,33 @@ def detect_default_package_dir() -> Path:
     return cwd
 
 
+# Legacy hyphenated keys read before the underscore spellings were
+# adopted (matching the TOML convention used by ruff, pytest, and uv).
+_LEGACY_CONFIG_KEYS = {
+    "default-command": "default_command",
+    "package-dir": "package_dir",
+    "tests-dir": "tests_dir",
+    "exit-non-zero-on-missing": "exit_non_zero_on_missing",
+}
+
+
+def _normalize_config_keys(raw: dict) -> dict:
+    """Map legacy hyphenated keys to the underscore spellings.
+
+    Underscore keys take precedence when both spellings are present.
+    """
+    canonical: dict = {}
+    legacy: dict = {}
+    for key, value in raw.items():
+        if key in _LEGACY_CONFIG_KEYS:
+            legacy[_LEGACY_CONFIG_KEYS[key]] = value
+        else:
+            canonical[key] = value
+    merged = dict(legacy)
+    merged.update(canonical)
+    return merged
+
+
 def _get_pyproject_config(cwd: Path | None = None) -> dict:
     """Read pytest-mirror config from pyproject.toml if present."""
     if cwd is None:
@@ -91,7 +118,8 @@ def _get_pyproject_config(cwd: Path | None = None) -> dict:
     try:
         with pyproject.open("rb") as f:
             data = tomllib.load(f)
-        return data.get("tool", {}).get("pytest-mirror", {})
+        raw = data.get("tool", {}).get("pytest-mirror", {})
+        return _normalize_config_keys(raw)
     except (OSError, tomllib.TOMLDecodeError):
         return {}
 

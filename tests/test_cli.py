@@ -320,7 +320,14 @@ def test_cli_generate_exits_nonzero_when_stubs_created(monkeypatch, tmp_path):
     monkeypatch.setattr(
         sys,
         "argv",
-        ["pytest-mirror", "generate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+        [
+            "pytest-mirror",
+            "generate",
+            "--package-dir",
+            str(pkg),
+            "--tests-dir",
+            str(tests),
+        ],
     )
     with pytest.raises(SystemExit) as exc_info:
         cli.main()
@@ -339,7 +346,14 @@ def test_cli_generate_exits_zero_when_nothing_to_create(monkeypatch, tmp_path):
     monkeypatch.setattr(
         sys,
         "argv",
-        ["pytest-mirror", "generate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+        [
+            "pytest-mirror",
+            "generate",
+            "--package-dir",
+            str(pkg),
+            "--tests-dir",
+            str(tests),
+        ],
     )
     # Should not raise
     cli.main()
@@ -379,7 +393,14 @@ def test_validate_exit_non_zero_on_missing_from_pyproject(monkeypatch, tmp_path)
     monkeypatch.setattr(
         sys,
         "argv",
-        ["pytest-mirror", "validate", "--package-dir", str(pkg), "--tests-dir", str(tests)],
+        [
+            "pytest-mirror",
+            "validate",
+            "--package-dir",
+            str(pkg),
+            "--tests-dir",
+            str(tests),
+        ],
     )
     with pytest.raises(SystemExit) as exc_info:
         cli.main(cwd=tmp_path)
@@ -426,3 +447,66 @@ class TestConfigurationEdgeCases:
         (tmp_path / "src" / "mypackage").mkdir()
         result = detect_default_package_dir()
         assert result == tmp_path / "src" / "mypackage"
+
+
+def test_legacy_hyphenated_pyproject_keys(monkeypatch, tmp_path, capsys):
+    """Test CLI still reads legacy hyphenated pyproject.toml keys."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    write_pyproject(
+        tmp_path,
+        {
+            "default-command": "validate",
+            "package-dir": str(pkg),
+            "tests-dir": str(tests),
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["pytest-mirror"])
+    import importlib
+
+    import pytest_mirror.cli as cli_mod
+
+    importlib.reload(cli_mod)
+    cli_mod.main(cwd=tmp_path)
+    out = capsys.readouterr().out
+    # validate ran with the configured directories instead of falling
+    # back to auto-detection
+    assert "Missing tests" in out
+
+
+def test_underscore_pyproject_keys_win_over_legacy(monkeypatch, tmp_path, capsys):
+    """Test underscore keys take precedence when both spellings are present."""
+    pkg = tmp_path / "pkg"
+    tests = tmp_path / "tests"
+    (pkg / "foo.py").parent.mkdir(parents=True, exist_ok=True)
+    (pkg / "foo.py").write_text("# dummy\n")
+    other = tmp_path / "other"
+    write_pyproject(
+        tmp_path,
+        {
+            "package-dir": str(other),
+            "package_dir": str(pkg),
+            "tests-dir": str(other),
+            "tests_dir": str(tests),
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["pytest-mirror", "validate"])
+    import importlib
+
+    import pytest_mirror.cli as cli_mod
+
+    importlib.reload(cli_mod)
+    cli_mod.main(cwd=tmp_path)
+    out = capsys.readouterr().out
+    # the missing path must come from the underscore spelling (tests)
+    # rather than the hyphenated one (other)
+    assert str(tests / "test_foo.py") in out
+    assert str(other) not in out
