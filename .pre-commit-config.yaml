@@ -1,10 +1,19 @@
-# Dogfood: uses this repo's own .pre-commit-hooks.yaml directly.
-# `rev: HEAD` is intentional for local development — external users
-# should pin a tag (e.g. rev: v0.1.2) which silences this warning.
+# Dogfood: run this checkout's hooks directly through local hooks, so
+# they always reflect the current working tree. External users install
+# the same hooks from a pinned release tag instead (see README).
 repos:
-  - repo: .
-    rev: HEAD
+  - repo: local
     hooks:
       - id: pytest-mirror-validate
-        args: [--exit-non-zero-on-missing]
+        name: pytest-mirror validate
+        entry: uv run pytest-mirror validate --exit-non-zero-on-missing
+        language: system
+        pass_filenames: false
+        files: ^(src/pytest_mirror/.*\.py|pyproject\.toml)$
+
       - id: pytest-mirror-generate
+        name: pytest-mirror generate
+        entry: uv run pytest-mirror generate
+        language: system
+        pass_filenames: false
+        files: ^(src/pytest_mirror/.*\.py|pyproject\.toml)$
