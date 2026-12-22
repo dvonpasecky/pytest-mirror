@@ -1,0 +1,20 @@
+# Dogfood: run this checkout's hooks directly through local hooks, so
+# they always reflect the current working tree. The hooks run through
+# `uv`, which must be installed. External users install the same hooks
+# from a pinned release tag instead (see README).
+repos:
+  - repo: local
+    hooks:
+      - id: pytest-mirror-validate
+        name: pytest-mirror validate
+        entry: uv run pytest-mirror validate --exit-non-zero-on-missing
+        language: system
+        pass_filenames: false
+        files: ^(src/pytest_mirror/.*\.py|pyproject\.toml)$
+
+      - id: pytest-mirror-generate
+        name: pytest-mirror generate
+        entry: uv run pytest-mirror generate
+        language: system
+        pass_filenames: false
+        files: ^(src/pytest_mirror/.*\.py|pyproject\.toml)$

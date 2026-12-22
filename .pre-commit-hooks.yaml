@@ -1,0 +1,17 @@
+- id: pytest-mirror-validate
+  name: pytest-mirror validate
+  description: "Validate that test files mirror the source package structure"
+  entry: pytest-mirror validate
+  language: python
+  types: [python]
+  pass_filenames: false
+  require_serial: true
+
+- id: pytest-mirror-generate
+  name: pytest-mirror generate
+  description: "Generate missing test stubs to mirror the source package structure. Exits non-zero when stubs are created so they can be reviewed and re-staged."
+  entry: pytest-mirror generate
+  language: python
+  types: [python]
+  pass_filenames: false
+  require_serial: true

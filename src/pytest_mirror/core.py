@@ -52,8 +52,12 @@ def _ensure_test_dir_structure(test_dir: Path, created_dirs: set[Path]) -> None:
         created_dirs.add(test_dir)
 
 
-def generate_missing_tests(package_dir: Path, tests_dir: Path) -> None:
-    """Generate missing test files and mirror package structure in tests."""
+def generate_missing_tests(package_dir: Path, tests_dir: Path) -> bool:
+    """Generate missing test files and mirror package structure in tests.
+
+    Returns:
+        bool: True if any test stubs were created, False otherwise.
+    """
     _validate_package_dir(package_dir)
     created_dirs: set[Path] = set()
     created_any = False
@@ -73,3 +77,5 @@ def generate_missing_tests(package_dir: Path, tests_dir: Path) -> None:
 
     if not created_any:
         print(ALL_TESTS_PRESENT_MESSAGE)
+
+    return created_any

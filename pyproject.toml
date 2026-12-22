@@ -42,7 +42,13 @@ Repository = "https://github.com/dvonpasecky/pytest-mirror.git"
 Documentation = "https://github.com/dvonpasecky/pytest-mirror#readme"
 
 [dependency-groups]
-dev = ["pytest", "pytest-cov", "pytest-mock", "ruff"]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest",
+    "pytest-cov",
+    "pytest-mock",
+    "ruff",
+]
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -53,6 +59,9 @@ include = ["pytest_mirror*"]
 
 [tool.setuptools.package-data]
 "pytest_mirror" = ["py.typed"]
+
+[tool.pytest-mirror]
+exit_non_zero_on_missing = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
